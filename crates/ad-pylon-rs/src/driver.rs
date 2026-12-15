@@ -239,8 +239,11 @@ impl GenICamBackend for PylonBackend {
         }
         let ad = &mut *ctx.ad;
         let p = ad.params;
-        let image_mode = ImageMode::from_i32(ad.port_base.get_int32_param(p.image_mode, 0)?);
-        let num_images = ad.port_base.get_int32_param(p.num_images, 0)?;
+        // C ignores both statuses (ADPylon.cpp:887-888): NumImages has no
+        // seed, and an IOC without its record must still acquire.
+        let get = |index| ad.port_base.get_int32_param(index, 0).unwrap_or(0);
+        let image_mode = ImageMode::from_i32(get(p.image_mode));
+        let num_images = get(p.num_images);
 
         ad.port_base.set_int32_param(p.num_images_counter, 0, 0)?;
         ad.set_shutter(true);
