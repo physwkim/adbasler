@@ -1,0 +1,32 @@
+[package]
+name = "ad-pylon-rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "areaDetector driver for Basler cameras using the pylon SDK (port of ADPylon)"
+publish = false
+links = "pylonshim"
+
+[features]
+ioc = ["dep:epics-base-rs", "dep:epics-ca-rs", "dep:tokio", "dep:ad-plugins-rs", "ad-plugins-rs/ioc", "ad-plugins-rs/pva", "ad-core-rs/ioc", "asyn-rs/epics"]
+
+[dependencies]
+ad-genicam-rs = { workspace = true }
+ad-core-rs = { workspace = true }
+ad-plugins-rs = { workspace = true, optional = true }
+asyn-rs = { workspace = true }
+epics-base-rs = { workspace = true, optional = true }
+epics-ca-rs = { workspace = true, optional = true }
+tokio = { version = "1", optional = true }
+parking_lot = { workspace = true }
+
+[dev-dependencies]
+epics-libcom-rs = "0.30.0"
+
+[build-dependencies]
+cc = "1"
+
+[[bin]]
+name = "pylon_ioc"
+path = "src/bin/pylon_ioc.rs"
+required-features = ["ioc"]

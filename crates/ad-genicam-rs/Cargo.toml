@@ -1,0 +1,12 @@
+[package]
+name = "ad-genicam-rs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "areaDetector base driver for GenICam cameras (port of ADGenICam)"
+publish = false
+
+[dependencies]
+ad-core-rs = { workspace = true }
+asyn-rs = { workspace = true }
+parking_lot = { workspace = true }

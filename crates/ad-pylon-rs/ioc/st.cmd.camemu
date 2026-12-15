@@ -1,0 +1,21 @@
+#!../../target/debug/pylon_ioc
+# ADPylon IOC on pylon's camera emulation transport layer (no hardware).
+#
+#   cargo run --bin pylon_ioc --features ioc -- ioc/st.cmd.camemu
+
+# Create 1 Pylon emulation camera
+epicsEnvSet("PYLON_CAMEMU", "1")
+
+epicsEnvSet("PREFIX", "PYLON1:")
+epicsEnvSet("PORT",   "PYLON1")
+epicsEnvSet("XSIZE",  "4096")
+epicsEnvSet("YSIZE",  "4096")
+# Define NELEMENTS to be enough for a 4096x4096x3 (color) image
+epicsEnvSet("NELEMENTS", "50331648")
+
+# The CAMERA_ID can be either of the following:
+#  Camera serial number
+#  Camera index number, starting from 0
+epicsEnvSet("CAMERA_ID", "0815-0000")
+
+< $(ADPYLON)/ioc/st.cmd.base
