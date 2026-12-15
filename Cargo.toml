@@ -9,9 +9,8 @@ license = "EPICS"
 
 [workspace.dependencies]
 ad-genicam-rs = { path = "crates/ad-genicam-rs" }
-ad-core-rs = "0.30.0"
-ad-plugins-rs = "0.30.0"
-asyn-rs = "0.30.0"
-epics-base-rs = "0.30.0"
-epics-ca-rs = "0.30.0"
+ad-core-rs = "0.38.1"
+ad-plugins-rs = "0.38.1"
+asyn-rs = "0.38.1"
+epics-base-rs = "0.38.1"
 parking_lot = "0.12"

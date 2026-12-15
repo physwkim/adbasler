@@ -15,7 +15,6 @@ pub fn register(ioc: &mut ad_plugins_rs::ioc::AdIoc) {
         Arc::new(std::sync::Mutex::new(Vec::new()));
 
     let mgr = ioc.mgr().clone();
-    let trace = ioc.trace().clone();
     let rt = runtimes.clone();
     ioc.register_startup_command(CommandDef::new(
         "ADPylonConfig",
@@ -44,7 +43,7 @@ pub fn register(ioc: &mut ad_plugins_rs::ioc::AdIoc) {
         "ADPylonConfig portName cameraId [maxMemory] [priority] [stackSize]",
         move |args: &[ArgValue], ctx: &CommandContext| {
             let string = |i: usize, name: &str| match args.get(i) {
-                Some(ArgValue::String(s)) => Ok(s.clone()),
+                Some(ArgValue::String(s)) => Ok(s.to_str()?.to_owned()),
                 // A bare serial number or index parses as an integer.
                 Some(ArgValue::Int(n)) => Ok(n.to_string()),
                 _ => Err(format!("{name} required")),
@@ -58,31 +57,18 @@ pub fn register(ioc: &mut ad_plugins_rs::ioc::AdIoc) {
             // priority and stackSize size an EPICS port thread; the port
             // here is an actor and has neither.
 
-            let runtime = create_pylon(&port_name, &camera_id, max_memory, NDArrayOutput::new())
+            // ADDriver is an asynPortDriver: the name is registered before
+            // the driver exists.
+            let claim =
+                asyn_rs::manager::claim_port_driver(&port_name).map_err(|e| e.to_string())?;
+            let runtime = create_pylon(&claim, &camera_id, max_memory, NDArrayOutput::new())
                 .map_err(|e| format!("failed to create ADPylon: {e}"))?;
-
-            // The CA client behind the `EPICS_PV` entries of an
-            // NDAttributesFile; C's PVAttribute uses the IOC's CA context.
-            let (client, handle) = ctx.block_on(async {
-                (
-                    epics_ca_rs::client::CaClient::new().await,
-                    tokio::runtime::Handle::current(),
+            claim
+                .publish(
+                    runtime.port_handle().clone(),
+                    ctx.db().scan_control().interrupt_gate(),
                 )
-            });
-            let client = Arc::new(client.map_err(|e| format!("CA client: {e}"))?);
-            runtime
-                .port_handle()
-                .with_driver_blocking(move |driver: &mut ADPylon| {
-                    driver.ad.attributes.set_ca_client(client, handle)
-                })
                 .map_err(|e| e.to_string())?;
-
-            asyn_rs::asyn_record::register_port(
-                &port_name,
-                runtime.port_handle().clone(),
-                trace.clone(),
-            )
-            .map_err(|e| e.to_string())?;
 
             mgr.set_driver(Arc::new(GenericDriverContext::new(
                 runtime.pool().clone(),
@@ -115,13 +101,14 @@ pub fn register(ioc: &mut ad_plugins_rs::ioc::AdIoc) {
             else {
                 return Err("portName and featureName required".to_string());
             };
+            let port_name = port_name.to_str()?;
             let Some(port) = asyn_rs::registry::get_port(port_name) else {
                 ctx.println(&format!(
                     "ADGenICam::showFeature cannot find port {port_name}"
                 ));
                 return Ok(CommandOutcome::Continue);
             };
-            let feature_name = feature_name.clone();
+            let feature_name = feature_name.to_str()?.to_owned();
             let text = port
                 .handle
                 .with_driver_blocking(move |driver: &mut ADPylon| {

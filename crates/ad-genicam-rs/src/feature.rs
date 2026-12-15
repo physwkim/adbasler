@@ -95,7 +95,7 @@ impl FeatureValue {
             (Self::Double(v), ParamType::Int32) => Some(ParamValue::Int32(*v as i32)),
             (Self::Double(v), ParamType::Int64) => Some(ParamValue::Int64(*v as i64)),
             (Self::Double(v), ParamType::Float64) => Some(ParamValue::Float64(*v)),
-            (Self::String(v), ParamType::Octet) => Some(ParamValue::Octet(v.clone().into_bytes())),
+            (Self::String(v), ParamType::Octet) => Some(ParamValue::Octet(v.as_bytes().into())),
             _ => None,
         }
     }
@@ -182,14 +182,14 @@ impl GenICamFeature {
     fn warn(&self, base: &PortDriverBase, function: &str, msg: &str) {
         base.trace_print(
             TraceMask::WARNING,
-            &format!("Param[{}] {function}: {msg}\n", self.asyn_name),
+            format_args!("Param[{}] {function}: {msg}\n", self.asyn_name),
         );
     }
 
     fn err(&self, base: &PortDriverBase, function: &str, msg: &str) {
         base.trace_print(
             TraceMask::ERROR,
-            &format!("Param[{}] {function}: {msg}\n", self.asyn_name),
+            format_args!("Param[{}] {function}: {msg}\n", self.asyn_name),
         );
     }
 
@@ -686,7 +686,7 @@ impl GenICamFeatureSet {
 mod tests {
     use super::*;
     use asyn_rs::param::ParamValue;
-    use asyn_rs::port::PortFlags;
+    use asyn_rs::port::{InterfaceMask, PortFlags};
     use parking_lot::Mutex;
 
     /// An enum node whose table and availability the test moves.
@@ -775,9 +775,15 @@ mod tests {
     /// differs from the last one it published.
     #[test]
     fn a_read_publishes_the_enum_table_only_when_it_changed() {
-        let mut base = PortDriverBase::new("gc_enum_table", 1, PortFlags::default());
+        let mut base = PortDriverBase::new(
+            "gc_enum_table",
+            1,
+            PortFlags::default(),
+            InterfaceMask::INT32 | InterfaceMask::ENUM,
+            InterfaceMask::INT32 | InterfaceMask::ENUM,
+        );
         let index = base.create_param("GC_Mode", ParamType::Int32).unwrap();
-        let mut tables = base.interrupts.subscribe_async();
+        let mut tables = base.interrupts.subscribe_async(256, 4096);
         let mut published = move || {
             let mut out = Vec::new();
             while let Ok(iv) = tables.try_recv() {
