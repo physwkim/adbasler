@@ -19,7 +19,7 @@ epics-base-rs = { workspace = true, optional = true }
 parking_lot = { workspace = true }
 
 [dev-dependencies]
-epics-libcom-rs = "0.38.1"
+epics-libcom-rs = "0.38.2"
 
 [build-dependencies]
 cc = "1"
